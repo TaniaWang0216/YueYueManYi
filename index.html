@@ -312,7 +312,7 @@
         <div class="field">
           <label for="nav">標的淨值</label>
           <div class="input-wrap">
-            <input id="nav" name="nav" inputmode="decimal" value="10" autocomplete="off">
+            <input id="nav" name="nav" inputmode="decimal" value="10.3" autocomplete="off">
           </div>
         </div>
 
@@ -326,7 +326,7 @@
           </div>
 
           <div class="field">
-            <label for="bonusRate">加發利息率<span class="label-note">(當月任一日淨值&gt;10.3即加發)</span></label>
+            <label for="bonusRate">加發利息率<span class="label-note">(淨值大於10.3才加發)</span></label>
             <div class="input-wrap">
               <input id="bonusRate" name="bonusRate" inputmode="decimal" value="0.1" autocomplete="off" readonly aria-readonly="true">
               <span class="unit">每單位</span>
@@ -334,7 +334,7 @@
           </div>
         </div>
 		<p class="hint" style="color:red;">備註：<br/>此計算機僅適用月月滿溢商品，且假設美元匯率不變，請務必告知客戶。</p>
-        <p class="hint">保費欄位單位為萬元，輸入 100 代表 1,000,000 元，最低輸入 30。<br/>預設公式：<br/>每月手續費 = 投入保費 * 0.1%，共收 36 次。配息金額 = 扣除當月累計手續費後投入金額 / 標的淨值 * 配息率。全部數值皆以無條件捨去計算。</p>
+        <p class="hint">保費欄位單位為萬元，輸入 100 代表 1,000,000 元，最低輸入 30。<br/>預設公式：<br/>每月手續費 = 投入保費 * 0.1%，共收 36 次。配息金額 = 扣除當月累計手續費後投入金額 / 標的淨值 * 配息率。淨值小於等於 10.3 時不加發利息。全部數值皆以無條件捨去計算。</p>
         <p class="error" id="errorMessage">請輸入大於 0 的保費與標的淨值。</p>
 
         <div class="actions">
@@ -355,26 +355,26 @@
               <span>第1個月單位數</span>
               <span>扣除 1 次手續費後 / 淨值</span>
             </div>
-            <div class="amount" id="unitAmount">99,900</div>
-            <div class="formula" id="unitFormula">999,000 / 10 = 99,900</div>
+            <div class="amount" id="unitAmount">96,990</div>
+            <div class="formula" id="unitFormula">999,000 / 10.3 = 96,990</div>
           </div>
 
           <div class="result highlight">
             <div class="result-title">
               <span>第1個月配息金額</span>
-              <span id="fixedRateLabel">固定 0.04167 + 加發 0.1</span>
+            <span id="fixedRateLabel">固定 0.04167 + 加發 0</span>
             </div>
-            <div class="amount" id="fixedAmount">$14,152</div>
-            <div class="formula" id="fixedFormula">固定 4,162 + 加發 9,990 = 14,152</div>
+            <div class="amount" id="fixedAmount">$4,041</div>
+            <div class="formula" id="fixedFormula">固定 4,041 + 加發 0（加發率 0） = 4,041</div>
           </div>
 
           <div class="result">
             <div class="result-title">
               <span>第 36 個月配息金額</span>
-              <span id="bonusRateLabel">固定 0.04167 + 加發 0.1</span>
+            <span id="bonusRateLabel">固定 0.04167；淨值小於等於 10.3 不加發</span>
             </div>
-            <div class="amount" id="bonusAmount">$13,654</div>
-            <div class="formula" id="bonusFormula">固定 4,016 + 加發 9,640 = 13,656</div>
+            <div class="amount" id="bonusAmount">$3,899</div>
+            <div class="formula" id="bonusFormula">固定 3,899 + 加發 0（加發率 0） = 3,899</div>
           </div>
         </div>
       </aside>
@@ -384,13 +384,14 @@
   <script>
     const defaults = {
       premium: "100",
-      nav: "10",
+      nav: "10.3",
       fixedRate: "0.04167",
       bonusRate: "0.1"
     };
 
     const monthlyFeeRate = 0.001;
     const totalFeeTimes = 36;
+    const bonusNavThreshold = 10.3;
 
     function formatPercent(value) {
       return `${numberFormat.format(value * 100)}%`;
@@ -445,9 +446,9 @@
       return floorValue(premium / nav);
     }
 
-    function payoutFormulaText(fixedAmount, bonusAmount) {
+    function payoutFormulaText(fixedAmount, bonusAmount, bonusRate) {
       const total = floorValue(fixedAmount + bonusAmount);
-      return `固定 ${numberFormat.format(fixedAmount)} + 加發 ${numberFormat.format(bonusAmount)} = ${numberFormat.format(total)}`;
+      return `固定 ${numberFormat.format(fixedAmount)} + 加發 ${numberFormat.format(bonusAmount)}（加發率 ${bonusRate}） = ${numberFormat.format(total)}`;
     }
 
     function unitFormulaText(premium, nav, units) {
@@ -459,9 +460,10 @@
       const premium = floorValue(premiumInput * 10000);
       const nav = parseValue(fields.nav.value);
       const fixedRate = parseValue(fields.fixedRate.value);
-      const bonusRate = parseValue(fields.bonusRate.value);
+      const inputBonusRate = parseValue(fields.bonusRate.value);
+      const bonusRate = nav > bonusNavThreshold ? inputBonusRate : 0;
       const hasPremiumMinimumError = premiumInput < 30;
-      const hasGeneralError = !hasPremiumMinimumError && !(premium > 0 && nav > 0 && fixedRate >= 0 && bonusRate >= 0);
+      const hasGeneralError = !hasPremiumMinimumError && !(premium > 0 && nav > 0 && fixedRate >= 0 && inputBonusRate >= 0);
       const isValid = !hasPremiumMinimumError && !hasGeneralError;
 
       output.premiumError.style.display = hasPremiumMinimumError ? "block" : "none";
@@ -498,10 +500,12 @@
       output.fixedAmount.textContent = moneyFormat.format(firstPayoutAmount);
       output.bonusAmount.textContent = moneyFormat.format(month36PayoutAmount);
       output.unitFormula.textContent = unitFormulaText(firstNetPremium, nav, firstUnitAmount);
-      output.fixedFormula.textContent = payoutFormulaText(firstFixedAmount, firstBonusAmount);
-      output.bonusFormula.textContent = payoutFormulaText(month36FixedAmount, month36BonusAmount);
+      output.fixedFormula.textContent = payoutFormulaText(firstFixedAmount, firstBonusAmount, bonusRate);
+      output.bonusFormula.textContent = payoutFormulaText(month36FixedAmount, month36BonusAmount, bonusRate);
       output.fixedRateLabel.textContent = `固定 ${fixedRate} + 加發 ${bonusRate}`;
-      output.bonusRateLabel.textContent = `固定 ${fixedRate} + 加發 ${bonusRate}`;
+      output.bonusRateLabel.textContent = nav > bonusNavThreshold
+        ? `固定 ${fixedRate} + 加發 ${bonusRate}`
+        : `固定 ${fixedRate}；淨值小於等於 ${bonusNavThreshold} 不加發`;
     }
 
     function resetDefaults() {
@@ -524,6 +528,7 @@
         `投入保費：${premiumText}萬元`,
         `${output.feeRateLabel.textContent}：${output.netPremiumAmount.textContent}`,
         `淨值：${navText}`,
+        `加發條件：淨值大於10.3才加發`,
         `第1個月單位數：${output.unitAmount.textContent}`,
         `第1個月配息金額：${output.fixedAmount.textContent}`,
         `第36個月配息金額：${output.bonusAmount.textContent}`
