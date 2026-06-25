@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>月月滿溢配息計算機</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #63708a;
+      --line: #dce3ef;
+      --accent: #0f766e;
+      --accent-strong: #0b5f59;
+      --warn: #9a3412;
+      --shadow: 0 18px 45px rgba(32, 48, 75, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+      background:
+        linear-gradient(135deg, rgba(15, 118, 110, 0.12), transparent 32%),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    main {
+      width: min(1080px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 42px 0;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.14;
+      letter-spacing: 0;
+    }
+
+    .title-green {
+      color: #16a34a;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .calculator {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(320px, 1.05fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    label {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .label-note {
+      //color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      margin-left: 6px;
+    }
+
+    .input-wrap {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      overflow: hidden;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 20px;
+      padding: 14px 14px;
+      outline: none;
+    }
+
+    input:focus {
+      box-shadow: inset 0 0 0 2px rgba(15, 118, 110, 0.35);
+    }
+
+    input[readonly] {
+      color: var(--muted);
+      cursor: default;
+    }
+
+    .unit {
+      color: var(--muted);
+      padding-right: 14px;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+
+    .rate-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .hint {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .error {
+      display: none;
+      margin-top: 14px;
+      color: var(--warn);
+      font-weight: 700;
+    }
+
+    .field-error {
+      display: none;
+      color: #dc2626;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .result-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .fee-summary {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff7ed;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .fee-summary strong {
+      color: var(--ink);
+      font-size: 18px;
+    }
+
+    .result {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      background: #fbfcff;
+    }
+
+    .result.highlight {
+      border-color: rgba(15, 118, 110, 0.35);
+      background: #f0fdfa;
+    }
+
+    .result-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .amount {
+      font-size: clamp(30px, 6vw, 46px);
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--accent-strong);
+      overflow-wrap: anywhere;
+    }
+
+    .formula {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .total {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--accent);
+    }
+
+    .total span {
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 14px;
+    }
+
+    .total strong {
+      font-size: clamp(26px, 5vw, 38px);
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      padding: 11px 15px;
+    }
+
+    button.secondary {
+      background: #e8edf5;
+      color: var(--ink);
+    }
+
+    @media (max-width: 780px) {
+      main {
+        width: min(100% - 24px, 1080px);
+        padding: 24px 0;
+      }
+
+      .calculator,
+      .rate-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      .total {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .total strong {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><span class="title-green">月月滿溢</span>配息計算機</h1>
+      <p class="subtitle">輸入保費與標的淨值，自動試算第1個月與第 36 個月的月配息金額。(By 國泰人壽景美通訊處宣婷)</p>
+    </header>
+
+    <section class="calculator" aria-label="配息試算">
+      <form class="panel" id="calculatorForm">
+        <div class="field">
+          <label for="premium">投入保費</label>
+          <div class="input-wrap">
+            <input id="premium" name="premium" inputmode="decimal" value="100" min="30" autocomplete="off">
+            <span class="unit">萬元</span>
+          </div>
+          <p class="field-error" id="premiumError">月月滿溢保單最少進場額度為30萬元。</p>
+        </div>
+
+        <div class="field">
+          <label for="nav">標的淨值</label>
+          <div class="input-wrap">
+            <input id="nav" name="nav" inputmode="decimal" value="10" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="rate-grid">
+          <div class="field">
+            <label for="fixedRate">固定配息率</label>
+            <div class="input-wrap">
+              <input id="fixedRate" name="fixedRate" inputmode="decimal" value="0.04167" autocomplete="off" readonly aria-readonly="true">
+              <span class="unit">每單位</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="bonusRate">加發利息率<span class="label-note">(當月任一日淨值&gt;10.3即加發)</span></label>
+            <div class="input-wrap">
+              <input id="bonusRate" name="bonusRate" inputmode="decimal" value="0.1" autocomplete="off" readonly aria-readonly="true">
+              <span class="unit">每單位</span>
+            </div>
+          </div>
+        </div>
+		<p class="hint" style="color:red;">備註：<br/>此計算機僅適用月月滿溢商品，且假設美元匯率不變，請務必告知客戶。</p>
+        <p class="hint">保費欄位單位為萬元，輸入 100 代表 1,000,000 元，最低輸入 30。<br/>預設公式：<br/>每月手續費 = 投入保費 * 0.1%，共收 36 次。配息金額 = 扣除當月累計手續費後投入金額 / 標的淨值 * 配息率。全部數值皆以無條件捨去計算。</p>
+        <p class="error" id="errorMessage">請輸入大於 0 的保費與標的淨值。</p>
+
+        <div class="actions">
+          <button type="button" id="copyButton">複製結果</button>
+          <button type="button" class="secondary" id="resetButton">恢復範例</button>
+        </div>
+      </form>
+
+      <aside class="panel" aria-live="polite">
+        <div class="fee-summary">
+          <span id="feeRateLabel">每月收取 0.1% 投入保費，共 36 次</span>
+          <strong id="netPremiumAmount">每月 $1,000</strong>
+        </div>
+
+        <div class="result-list">
+          <div class="result">
+            <div class="result-title">
+              <span>第1個月單位數</span>
+              <span>扣除 1 次手續費後 / 淨值</span>
+            </div>
+            <div class="amount" id="unitAmount">99,900</div>
+            <div class="formula" id="unitFormula">999,000 / 10 = 99,900</div>
+          </div>
+
+          <div class="result highlight">
+            <div class="result-title">
+              <span>第1個月配息金額</span>
+              <span id="fixedRateLabel">固定 0.04167 + 加發 0.1</span>
+            </div>
+            <div class="amount" id="fixedAmount">$14,152</div>
+            <div class="formula" id="fixedFormula">固定 4,162 + 加發 9,990 = 14,152</div>
+          </div>
+
+          <div class="result">
+            <div class="result-title">
+              <span>第 36 個月配息金額</span>
+              <span id="bonusRateLabel">固定 0.04167 + 加發 0.1</span>
+            </div>
+            <div class="amount" id="bonusAmount">$13,654</div>
+            <div class="formula" id="bonusFormula">固定 4,016 + 加發 9,640 = 13,656</div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const defaults = {
+      premium: "100",
+      nav: "10",
+      fixedRate: "0.04167",
+      bonusRate: "0.1"
+    };
+
+    const monthlyFeeRate = 0.001;
+    const totalFeeTimes = 36;
+
+    function formatPercent(value) {
+      return `${numberFormat.format(value * 100)}%`;
+    }
+
+
+    const fields = {
+      premium: document.querySelector("#premium"),
+      nav: document.querySelector("#nav"),
+      fixedRate: document.querySelector("#fixedRate"),
+      bonusRate: document.querySelector("#bonusRate")
+    };
+
+    const output = {
+      unitAmount: document.querySelector("#unitAmount"),
+      fixedAmount: document.querySelector("#fixedAmount"),
+      bonusAmount: document.querySelector("#bonusAmount"),
+      netPremiumAmount: document.querySelector("#netPremiumAmount"),
+      feeRateLabel: document.querySelector("#feeRateLabel"),
+      unitFormula: document.querySelector("#unitFormula"),
+      fixedFormula: document.querySelector("#fixedFormula"),
+      bonusFormula: document.querySelector("#bonusFormula"),
+      fixedRateLabel: document.querySelector("#fixedRateLabel"),
+      bonusRateLabel: document.querySelector("#bonusRateLabel"),
+      errorMessage: document.querySelector("#errorMessage"),
+      premiumError: document.querySelector("#premiumError")
+    };
+
+    const moneyFormat = new Intl.NumberFormat("zh-TW", {
+      style: "currency",
+      currency: "TWD",
+      maximumFractionDigits: 0
+    });
+
+    const numberFormat = new Intl.NumberFormat("zh-TW", {
+      maximumFractionDigits: 5
+    });
+
+    function parseValue(value) {
+      return Number(String(value).replaceAll(",", "").trim());
+    }
+
+    function floorValue(value) {
+      return Math.floor(value);
+    }
+
+    function calculateAmount(units, rate) {
+      return floorValue(units * rate);
+    }
+
+    function calculateUnits(premium, nav) {
+      return floorValue(premium / nav);
+    }
+
+    function payoutFormulaText(fixedAmount, bonusAmount) {
+      const total = floorValue(fixedAmount + bonusAmount);
+      return `固定 ${numberFormat.format(fixedAmount)} + 加發 ${numberFormat.format(bonusAmount)} = ${numberFormat.format(total)}`;
+    }
+
+    function unitFormulaText(premium, nav, units) {
+      return `${numberFormat.format(premium)} / ${numberFormat.format(nav)} = ${numberFormat.format(units)}`;
+    }
+
+    function calculate() {
+      const premiumInput = parseValue(fields.premium.value);
+      const premium = floorValue(premiumInput * 10000);
+      const nav = parseValue(fields.nav.value);
+      const fixedRate = parseValue(fields.fixedRate.value);
+      const bonusRate = parseValue(fields.bonusRate.value);
+      const hasPremiumMinimumError = premiumInput < 30;
+      const hasGeneralError = !hasPremiumMinimumError && !(premium > 0 && nav > 0 && fixedRate >= 0 && bonusRate >= 0);
+      const isValid = !hasPremiumMinimumError && !hasGeneralError;
+
+      output.premiumError.style.display = hasPremiumMinimumError ? "block" : "none";
+      output.errorMessage.textContent = "請輸入大於 0 的保費與標的淨值。";
+      output.errorMessage.style.display = hasGeneralError ? "block" : "none";
+
+      if (!isValid) {
+        output.unitAmount.textContent = "0";
+        output.fixedAmount.textContent = "$0";
+        output.bonusAmount.textContent = "$0";
+        output.netPremiumAmount.textContent = "每月 $0";
+        output.feeRateLabel.textContent = "每月收取 0.1% 投入保費，共 36 次";
+        output.unitFormula.textContent = "-";
+        output.fixedFormula.textContent = "-";
+        output.bonusFormula.textContent = "-";
+        return;
+      }
+
+      const monthlyFee = floorValue(premium * monthlyFeeRate);
+      const firstNetPremium = floorValue(premium - monthlyFee);
+      const month36NetPremium = floorValue(premium - monthlyFee * totalFeeTimes);
+      const firstUnitAmount = calculateUnits(firstNetPremium, nav);
+      const month36UnitAmount = calculateUnits(month36NetPremium, nav);
+      const firstFixedAmount = calculateAmount(firstUnitAmount, fixedRate);
+      const firstBonusAmount = calculateAmount(firstUnitAmount, bonusRate);
+      const month36FixedAmount = calculateAmount(month36UnitAmount, fixedRate);
+      const month36BonusAmount = calculateAmount(month36UnitAmount, bonusRate);
+      const firstPayoutAmount = floorValue(firstFixedAmount + firstBonusAmount);
+      const month36PayoutAmount = floorValue(month36FixedAmount + month36BonusAmount);
+
+      output.feeRateLabel.textContent = `每月收取 ${formatPercent(monthlyFeeRate)} 投入保費，共 ${totalFeeTimes} 次`;
+      output.netPremiumAmount.textContent = `每月 ${moneyFormat.format(monthlyFee)}`;
+      output.unitAmount.textContent = numberFormat.format(firstUnitAmount);
+      output.fixedAmount.textContent = moneyFormat.format(firstPayoutAmount);
+      output.bonusAmount.textContent = moneyFormat.format(month36PayoutAmount);
+      output.unitFormula.textContent = unitFormulaText(firstNetPremium, nav, firstUnitAmount);
+      output.fixedFormula.textContent = payoutFormulaText(firstFixedAmount, firstBonusAmount);
+      output.bonusFormula.textContent = payoutFormulaText(month36FixedAmount, month36BonusAmount);
+      output.fixedRateLabel.textContent = `固定 ${fixedRate} + 加發 ${bonusRate}`;
+      output.bonusRateLabel.textContent = `固定 ${fixedRate} + 加發 ${bonusRate}`;
+    }
+
+    function resetDefaults() {
+      Object.entries(defaults).forEach(([key, value]) => {
+        fields[key].value = value;
+      });
+      calculate();
+    }
+
+    async function copyResult() {
+      const premiumInput = parseValue(fields.premium.value);
+      const premiumText = Number.isFinite(premiumInput)
+        ? numberFormat.format(premiumInput)
+        : fields.premium.value.trim();
+      const navInput = parseValue(fields.nav.value);
+      const navText = Number.isFinite(navInput)
+        ? numberFormat.format(navInput)
+        : fields.nav.value.trim();
+      const text = [
+        `投入保費：${premiumText}萬元`,
+        `${output.feeRateLabel.textContent}：${output.netPremiumAmount.textContent}`,
+        `淨值：${navText}`,
+        `第1個月單位數：${output.unitAmount.textContent}`,
+        `第1個月配息金額：${output.fixedAmount.textContent}`,
+        `第36個月配息金額：${output.bonusAmount.textContent}`
+      ].join("\n");
+
+      await navigator.clipboard.writeText(text);
+    }
+
+    Object.values(fields).forEach((field) => {
+      field.addEventListener("input", calculate);
+    });
+
+    document.querySelector("#resetButton").addEventListener("click", resetDefaults);
+    document.querySelector("#copyButton").addEventListener("click", copyResult);
+
+    calculate();
+  </script>
+</body>
+</html>
